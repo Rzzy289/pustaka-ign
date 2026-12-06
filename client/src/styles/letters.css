@@ -1,0 +1,160 @@
+/* ============================================================
+   Pustaka IGN — Free-library letters
+   ============================================================ */
+
+.letter-status {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 20px;
+  align-items: center;
+  border-radius: var(--radius-lg);
+  padding: 24px 26px;
+  margin-bottom: 18px;
+  border: 1px solid var(--mint-2);
+  background:
+    radial-gradient(circle at 90% 10%, rgba(47, 158, 120, 0.14), transparent 40%),
+    linear-gradient(135deg, #ecf7f1, #e0f1e8);
+}
+.letter-status.blocked {
+  border-color: #f2d7a8;
+  background:
+    radial-gradient(circle at 90% 10%, rgba(224, 164, 35, 0.16), transparent 40%),
+    linear-gradient(135deg, #fdf8ec, #fbf0d9);
+}
+.letter-status-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #fff;
+  color: var(--green);
+  box-shadow: var(--shadow-sm);
+  flex-shrink: 0;
+}
+.letter-status.blocked .letter-status-icon { color: var(--amber-strong); }
+.letter-status-copy h2 { font-family: var(--font-serif); font-size: 21px; margin: 2px 0 4px; }
+.letter-status-copy p { font-size: 12.5px; color: var(--ink-soft); max-width: 560px; }
+.letter-status-stats { display: flex; gap: 1px; background: rgba(13, 59, 44, 0.08); border-radius: 11px; overflow: hidden; }
+.letter-status-stats > div {
+  background: rgba(255, 255, 255, 0.82);
+  padding: 10px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 82px;
+}
+.letter-status-stats span { font-size: 9px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 700; }
+.letter-status-stats strong { font-size: 15px; letter-spacing: -0.02em; }
+
+.identity-strip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  margin-bottom: 18px;
+}
+.identity-strip > div { display: flex; flex-direction: column; flex: 1; line-height: 1.3; }
+.identity-strip strong { font-size: 13px; }
+.identity-strip span { font-size: 11.5px; color: var(--muted); }
+
+/* ---------- Letter list ---------- */
+.letter-list { display: flex; flex-direction: column; }
+.letter-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 0;
+  border-bottom: 1px solid #f0efe8;
+  flex-wrap: wrap;
+}
+.letter-row:last-child { border-bottom: none; }
+.letter-row-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--mint);
+  color: var(--green);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.letter-row-code { display: flex; flex-direction: column; line-height: 1.3; margin-left: auto; }
+.letter-row-code span { font-size: 9px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 700; }
+.letter-row-code strong { font-size: 12px; color: var(--forest); }
+.code-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--line);
+  background: #fbFBF7;
+  border-radius: 7px;
+  padding: 4px 8px;
+  font-family: 'JetBrains Mono', Consolas, monospace;
+  font-size: 10.5px;
+  color: var(--forest);
+  font-weight: 700;
+}
+.code-copy:hover { border-color: var(--green); background: var(--mint); }
+
+/* ---------- Steps ---------- */
+.steps-list { list-style: none; display: flex; flex-direction: column; gap: 15px; }
+.steps-list li { display: flex; gap: 12px; align-items: flex-start; }
+.steps-list li > span {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--forest);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+.steps-list strong { font-size: 12.5px; display: block; }
+.steps-list p { font-size: 11.5px; color: var(--muted); margin-top: 1px; }
+
+/* ---------- Issue result ---------- */
+.letter-result { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; padding: 8px 0; }
+.letter-result-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--mint);
+  color: var(--green);
+  display: grid;
+  place-items: center;
+}
+.letter-result-lines {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  overflow: hidden;
+  width: 100%;
+}
+.letter-result-lines > div { background: #fcfcf8; padding: 11px 14px; display: flex; flex-direction: column; gap: 3px; }
+.letter-result-lines span { font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 700; }
+.letter-result-lines strong { font-size: 13px; }
+.letter-result p { font-size: 11.5px; color: var(--muted); max-width: 380px; line-height: 1.55; }
+
+@media (max-width: 900px) {
+  .letter-status { grid-template-columns: auto 1fr; }
+  .letter-status-stats { grid-column: 1 / -1; width: 100%; }
+  .letter-status-stats > div { flex: 1; }
+}
+@media (max-width: 560px) {
+  .letter-status { padding: 18px; gap: 14px; grid-template-columns: 1fr; text-align: center; justify-items: center; }
+  .letter-status-icon { width: 54px; height: 54px; }
+  .letter-status-copy p { max-width: none; }
+  .letter-status-stats { grid-column: auto; }
+  .letter-status-stats > div { padding: 8px 10px; min-width: 0; align-items: center; }
+  .letter-row-code { margin-left: 0; width: 100%; padding-left: 50px; }
+  .letter-result-lines { grid-template-columns: 1fr; }
+}
