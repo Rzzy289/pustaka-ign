@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { BookOpen, Check, IdCard, Search, Wallet, X } from 'lucide-react';
+import { BookOpen, Check, Clock3, IdCard, Search, Wallet, X } from 'lucide-react';
 import { api } from '../api';
 import {
   Avatar,
@@ -10,7 +10,20 @@ import {
   Modal,
   useToast,
 } from './UI';
-import { classNames, formatRupiah, roleShort, useDebounce } from '../utils';
+import { classNames, formatDate, formatRupiah, roleShort, useDebounce } from '../utils';
+
+const DURATION_PRESETS = [3, 5, 7, 14];
+
+function dueDatePreview(days) {
+  const count = Number.parseInt(days, 10);
+  if (!Number.isFinite(count) || count < 1) return null;
+  const date = new Date();
+  date.setDate(date.getDate() + count);
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return formatDate(`${y}-${m}-${d}`);
+}
 
 export default function DirectLoanModal({ open, onClose, onSaved }) {
   const { push } = useToast();
@@ -24,6 +37,7 @@ export default function DirectLoanModal({ open, onClose, onSaved }) {
   const [bookLoading, setBookLoading] = useState(false);
   const [selectedUser, setSelectedUser] = useState(null);
   const [selectedBook, setSelectedBook] = useState(null);
+  const [loanDays, setLoanDays] = useState('7');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -35,6 +49,9 @@ export default function DirectLoanModal({ open, onClose, onSaved }) {
     setBookQuery('');
     setError('');
     setSaving(false);
+    api('/settings/public')
+      .then((res) => setLoanDays(String(Number(res.config?.loan_days || 7))))
+      .catch(() => setLoanDays('7'));
   }, [open]);
 
   useEffect(() => {
@@ -75,14 +92,21 @@ export default function DirectLoanModal({ open, onClose, onSaved }) {
     };
   }, [open, debouncedBook]);
 
+  const parsedDays = Number(loanDays);
+  const validDays = Number.isInteger(parsedDays) && parsedDays >= 1 && parsedDays <= 90;
+
   async function handleSubmit() {
     if (!selectedUser || !selectedBook) return;
+    if (!validDays) {
+      setError('Lama peminjaman harus antara 1 dan 90 hari.');
+      return;
+    }
     setSaving(true);
     setError('');
     try {
       const result = await api('/borrowings', {
         method: 'POST',
-        body: { user_id: selectedUser.id, book_id: selectedBook.id },
+        body: { user_id: selectedUser.id, book_id: selectedBook.id, loan_days: parsedDays },
       });
       push(result.message, 'success');
       onSaved?.();
@@ -104,14 +128,14 @@ export default function DirectLoanModal({ open, onClose, onSaved }) {
       footer={
         <>
           <span className="modal-foot-note">
-            Jatuh tempo dihitung otomatis sesuai pengaturan perpustakaan.
+            Lama pinjam diisi sesuai permintaan peminjam (1–90 hari); jatuh tempo dihitung otomatis.
           </span>
           <div className="modal-actions-right">
             <Btn variant="ghost" onClick={onClose} disabled={saving}>Batal</Btn>
             <Btn
               onClick={handleSubmit}
               loading={saving}
-              disabled={!selectedUser || !selectedBook}
+              disabled={!selectedUser || !selectedBook || !validDays}
             >
               Proses Peminjaman
             </Btn>
@@ -245,6 +269,49 @@ export default function DirectLoanModal({ open, onClose, onSaved }) {
               )}
             </div>
           )}
+        </div>
+
+        <div className="loan-duration-box">
+          <div className="loan-duration-head">
+            <div>
+              <strong><Clock3 size={15} /> 3. Lama Pinjam Pilihan Peminjam</strong>
+              <span>Catat jumlah hari sesuai permintaan peminjam (1–90 hari).</span>
+            </div>
+            {validDays ? <Badge tone="green">{parsedDays} hari</Badge> : <Badge tone="red">1–90 hari</Badge>}
+          </div>
+          <div className="loan-duration-controls">
+            <div className="duration-presets">
+              {DURATION_PRESETS.map((days) => (
+                <button
+                  key={days}
+                  type="button"
+                  className={classNames('duration-chip', parsedDays === days && 'active')}
+                  onClick={() => setLoanDays(String(days))}
+                >
+                  {days} hari
+                </button>
+              ))}
+            </div>
+            <label className="duration-input-wrap" htmlFor="direct-loan-days">
+              <span>Lainnya:</span>
+              <input
+                id="direct-loan-days"
+                type="number"
+                min="1"
+                max="90"
+                step="1"
+                className="input duration-input"
+                value={loanDays}
+                onChange={(event) => setLoanDays(event.target.value)}
+              />
+              <span>hari</span>
+            </label>
+          </div>
+          <p className={classNames('duration-preview', !validDays && 'text-red')}>
+            {validDays
+              ? `Jatuh tempo: ${dueDatePreview(parsedDays)}.`
+              : 'Masukkan angka bulat antara 1 sampai 90 hari.'}
+          </p>
         </div>
 
         <div className="info-banner">

@@ -334,10 +334,14 @@ function UserDashboard({ data, user }) {
                     <span className="loan-author">{loan.author}</span>
                     <div className="loan-due">
                       {loan.status === 'Menunggu Pengambilan' ? (
-                        <>Silakan ambil di meja perpustakaan.</>
+                        <>
+                          {loan.loan_days ? `Pilihan ${loan.loan_days} hari · ` : ''}
+                          Silakan ambil di meja perpustakaan.
+                        </>
                       ) : (
                         <>
                           Jatuh tempo {formatDate(loan.due_date)} · {humanDays(loan.days_left)}
+                          {loan.loan_days ? ` (${loan.loan_days} hari)` : ''}
                         </>
                       )}
                     </div>

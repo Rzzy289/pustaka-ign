@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   BookMarked,
   CalendarClock,
+  Clock3,
   ListOrdered,
   MapPin,
   Pencil,
@@ -20,7 +21,20 @@ import {
   StatusBadge,
   useToast,
 } from './UI';
-import { formatDate, formatNumber } from '../utils';
+import { classNames, formatDate, formatNumber } from '../utils';
+
+const DURATION_PRESETS = [3, 5, 7, 14];
+
+function addDaysPreview(days) {
+  const count = Number.parseInt(days, 10);
+  if (!Number.isFinite(count) || count < 1) return null;
+  const date = new Date();
+  date.setDate(date.getDate() + count);
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return formatDate(`${y}-${m}-${d}`);
+}
 
 export default function BookDetailModal({ open, bookId, onClose, onChanged, onEdit, onDelete }) {
   const { user } = useAuth();
@@ -28,6 +42,8 @@ export default function BookDetailModal({ open, bookId, onClose, onChanged, onEd
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState('');
+  const [loanDays, setLoanDays] = useState('7');
+  const [defaultLoanDays, setDefaultLoanDays] = useState(7);
 
   const load = useCallback(async () => {
     if (!bookId) return;
@@ -48,14 +64,30 @@ export default function BookDetailModal({ open, bookId, onClose, onChanged, onEd
       return;
     }
     load();
-  }, [open, bookId, load]);
+    api('/settings/public')
+      .then((res) => {
+        const def = Number(res.config?.loan_days || 7);
+        setDefaultLoanDays(def);
+        setLoanDays(String(def));
+      })
+      .catch(() => {
+        setLoanDays(String(defaultLoanDays));
+      });
+  }, [open, bookId, load]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const parsedDays = Number(loanDays);
+  const validDays = Number.isInteger(parsedDays) && parsedDays >= 1 && parsedDays <= 90;
 
   async function handleBorrow() {
+    if (!validDays) {
+      push('Pilih lama peminjaman antara 1 hingga 90 hari.', 'error');
+      return;
+    }
     setBusy('borrow');
     try {
       const result = await api('/borrowings/booking', {
         method: 'POST',
-        body: { book_id: bookId },
+        body: { book_id: bookId, loan_days: parsedDays },
       });
       push(result.message, 'success');
       await load();
@@ -68,11 +100,15 @@ export default function BookDetailModal({ open, bookId, onClose, onChanged, onEd
   }
 
   async function handleJoinQueue() {
+    if (!validDays) {
+      push('Pilih lama peminjaman antara 1 hingga 90 hari.', 'error');
+      return;
+    }
     setBusy('queue');
     try {
       const result = await api('/queues', {
         method: 'POST',
-        body: { book_id: bookId },
+        body: { book_id: bookId, loan_days: parsedDays },
       });
       push(result.message, 'success');
       await load();
@@ -124,7 +160,9 @@ export default function BookDetailModal({ open, bookId, onClose, onChanged, onEd
             </span>
             <div className="modal-actions-right">
               <Btn variant="ghost" onClick={onClose}>Tutup</Btn>
-              <Btn onClick={handleBorrow} loading={busy === 'borrow'}>Ajukan Peminjaman</Btn>
+              <Btn onClick={handleBorrow} loading={busy === 'borrow'} disabled={!validDays}>
+                Ajukan Peminjaman
+              </Btn>
             </div>
           </>
         ) : book.is_queued ? (
@@ -144,7 +182,7 @@ export default function BookDetailModal({ open, bookId, onClose, onChanged, onEd
             <span className="modal-foot-note">Stok habis, masuk antrean untuk diprioritaskan.</span>
             <div className="modal-actions-right">
               <Btn variant="ghost" onClick={onClose}>Tutup</Btn>
-              <Btn variant="amber" icon={ListOrdered} onClick={handleJoinQueue} loading={busy === 'queue'}>
+              <Btn variant="amber" icon={ListOrdered} onClick={handleJoinQueue} loading={busy === 'queue'} disabled={!validDays}>
                 Masuk Antrean
               </Btn>
             </div>
@@ -230,6 +268,57 @@ export default function BookDetailModal({ open, bookId, onClose, onChanged, onEd
                 ) : (
                   <EmptyState title="Tidak ada antrean" description="Semua permintaan buku ini sudah terlayani." />
                 )}
+              </div>
+            ) : null}
+
+            {!isAdmin && (available > 0 || !book.is_queued) ? (
+              <div className="loan-duration-box">
+                <div className="loan-duration-head">
+                  <div>
+                    <strong><Clock3 size={15} /> Pilih Lama Peminjaman</strong>
+                    <span>Tentukan sendiri berapa hari kamu ingin meminjam buku ini (1–90 hari).</span>
+                  </div>
+                  {validDays ? (
+                    <Badge tone="green">{parsedDays} hari</Badge>
+                  ) : (
+                    <Badge tone="red">1–90 hari</Badge>
+                  )}
+                </div>
+                <div className="loan-duration-controls">
+                  <div className="duration-presets">
+                    {DURATION_PRESETS.map((days) => (
+                      <button
+                        key={days}
+                        type="button"
+                        className={classNames('duration-chip', parsedDays === days && 'active')}
+                        onClick={() => setLoanDays(String(days))}
+                      >
+                        {days} hari
+                      </button>
+                    ))}
+                  </div>
+                  <label className="duration-input-wrap" htmlFor="borrow-loan-days">
+                    <span>Atau isi:</span>
+                    <input
+                      id="borrow-loan-days"
+                      type="number"
+                      min="1"
+                      max="90"
+                      step="1"
+                      className="input duration-input"
+                      value={loanDays}
+                      onChange={(event) => setLoanDays(event.target.value)}
+                    />
+                    <span>hari</span>
+                  </label>
+                </div>
+                <p className={classNames('duration-preview', !validDays && 'text-red')}>
+                  {!validDays
+                    ? 'Masukkan angka bulat antara 1 sampai 90 hari.'
+                    : available > 0
+                      ? `Jika diambil hari ini, estimasi jatuh tempo: ${addDaysPreview(parsedDays)}.`
+                      : `Durasi ${parsedDays} hari akan otomatis dipakai saat buku tersedia dari antrean.`}
+                </p>
               </div>
             ) : null}
 

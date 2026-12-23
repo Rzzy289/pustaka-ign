@@ -452,20 +452,27 @@ function insertBorrowing({
   borrowDate = null,
   dueDate = null,
   returnDate = null,
+  loanDays = null,
   fineAmount = 0,
   finePaid = 1,
   createdBy = null,
 }) {
+  const computedDays =
+    loanDays ??
+    (borrowDate && dueDate
+      ? Math.max(1, Math.round((new Date(`${dueDate}T00:00:00`) - new Date(`${borrowDate}T00:00:00`)) / 86_400_000))
+      : 7);
   const result = run(
     `INSERT INTO borrowings
-      (user_id, book_id, requested_at, borrow_date, due_date, return_date, status, fine_amount, fine_paid, created_by)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      (user_id, book_id, requested_at, borrow_date, due_date, return_date, loan_days, status, fine_amount, fine_paid, created_by)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     userId,
     bookId,
     requestedAt,
     borrowDate,
     dueDate,
     returnDate,
+    computedDays,
     status,
     fineAmount,
     finePaid,

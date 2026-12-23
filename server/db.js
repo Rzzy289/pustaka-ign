@@ -87,6 +87,7 @@ export function initSchema() {
       borrow_date TEXT,
       due_date TEXT,
       return_date TEXT,
+      loan_days INTEGER,
       status TEXT NOT NULL DEFAULT 'Menunggu Pengambilan',
       fine_amount INTEGER NOT NULL DEFAULT 0,
       fine_paid INTEGER NOT NULL DEFAULT 1,
@@ -98,6 +99,7 @@ export function initSchema() {
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       book_id INTEGER NOT NULL REFERENCES books(id) ON DELETE CASCADE,
       user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      loan_days INTEGER,
       status TEXT NOT NULL DEFAULT 'Menunggu',
       created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
     );
@@ -142,6 +144,16 @@ export function initSchema() {
     CREATE UNIQUE INDEX IF NOT EXISTS idx_queue_unique
       ON queues(book_id, user_id) WHERE status = 'Menunggu';
   `);
+
+  const borrowingColumns = all('PRAGMA table_info(borrowings)').map((column) => column.name);
+  if (!borrowingColumns.includes('loan_days')) {
+    db.exec('ALTER TABLE borrowings ADD COLUMN loan_days INTEGER;');
+  }
+
+  const queueColumns = all('PRAGMA table_info(queues)').map((column) => column.name);
+  if (!queueColumns.includes('loan_days')) {
+    db.exec('ALTER TABLE queues ADD COLUMN loan_days INTEGER;');
+  }
 }
 
 export function getSettings() {

@@ -2,12 +2,13 @@ import express from 'express';
 import { all, get, run } from '../db.js';
 import { adminOnly, authRequired } from '../middleware/auth.js';
 import { hasActiveLoanForBook, queuePosition } from '../circulation.js';
+import { parseRequestedLoanDays } from '../utils.js';
 
 const router = express.Router();
 router.use(authRequired);
 
 const queueSelect = `
-  SELECT q.id, q.book_id, q.user_id, q.created_at, q.status,
+  SELECT q.id, q.book_id, q.user_id, q.loan_days, q.created_at, q.status,
          b.title, b.book_code, b.author, b.cover_path, b.available_stock,
          u.full_name, u.identity_number, u.class_major,
          (SELECT COUNT(*) FROM queues q2
@@ -70,10 +71,21 @@ router.post('/', (req, res) => {
     return res.status(409).json({ message: 'Anda sudah berada di daftar antrean buku ini.' });
   }
 
-  run('INSERT INTO queues (book_id, user_id) VALUES (?, ?)', bookId, req.user.id);
+  const duration = parseRequestedLoanDays(req.body.loan_days);
+  if (duration.error) {
+    return res.status(400).json({ message: duration.error });
+  }
+
+  run(
+    'INSERT INTO queues (book_id, user_id, loan_days) VALUES (?, ?, ?)',
+    bookId,
+    req.user.id,
+    duration.days,
+  );
   return res.status(201).json({
     message: 'Berhasil masuk daftar antrean. Sistem akan memprioritaskan Anda saat buku tersedia.',
     position: queuePosition(bookId, req.user.id),
+    loan_days: duration.days,
   });
 });
 

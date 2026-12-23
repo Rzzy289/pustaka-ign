@@ -243,9 +243,10 @@ function AdminCirculation() {
     if (!confirmAction) return { title: '', message: '' };
     const { type, item } = confirmAction;
     if (type === 'pickup') {
+      const days = item.loan_days || 7;
       return {
         title: 'Serahkan buku ke anggota?',
-        message: `Buku “${item.title}” akan diserahkan kepada ${item.full_name}. Jatuh tempo dihitung sejak hari ini.`,
+        message: `Buku “${item.title}” akan diserahkan kepada ${item.full_name} selama ${days} hari (pilihan peminjam). Jatuh tempo dihitung sejak hari ini.`,
         confirmLabel: 'Proses Pengambilan',
       };
     }
@@ -367,7 +368,10 @@ function AdminCirculation() {
                           <span>{entry.book_code} · stok {entry.available_stock}</span>
                         </div>
                       </td>
-                      <td>{formatDate(entry.created_at)}</td>
+                      <td>
+                        {formatDate(entry.created_at)}
+                        {entry.loan_days ? <div className="muted">{entry.loan_days} hari</div> : null}
+                      </td>
                       <td className="align-right">
                         <Btn
                           variant="danger-ghost"
@@ -424,11 +428,13 @@ function AdminCirculation() {
                           <div className="date-cell">
                             <span>Diajukan</span>
                             <strong>{formatDateTime(row.requested_at)}</strong>
+                            {row.loan_days ? <em>Pilihan {row.loan_days} hari</em> : null}
                           </div>
                         ) : row.status === 'Dikembalikan' ? (
                           <div className="date-cell">
                             <span>Kembali</span>
                             <strong>{formatDate(row.return_date)}</strong>
+                            {row.loan_days ? <em>Durasi {row.loan_days} hari</em> : null}
                           </div>
                         ) : (
                           <div className="date-cell">
@@ -436,7 +442,11 @@ function AdminCirculation() {
                             <strong className={row.is_overdue ? 'text-red' : ''}>
                               {formatDate(row.due_date)}
                             </strong>
-                            {row.is_overdue ? <em>{humanDays(-row.days_late)}</em> : null}
+                            {row.is_overdue ? (
+                              <em>{humanDays(-row.days_late)}</em>
+                            ) : row.loan_days ? (
+                              <em>Durasi {row.loan_days} hari</em>
+                            ) : null}
                           </div>
                         )}
                       </td>
@@ -667,8 +677,8 @@ function UserCirculation() {
                   <div className={classNames('loan-date', loan.is_overdue && 'text-red')}>
                     <CalendarClock size={14} />
                     {loan.status === 'Menunggu Pengambilan'
-                      ? 'Menunggu diambil di meja perpustakaan'
-                      : `Jatuh tempo ${formatDate(loan.due_date)} · ${humanDays(loan.days_left)}`}
+                      ? `${loan.loan_days ? `Pilihan ${loan.loan_days} hari · ` : ''}Menunggu diambil di meja perpustakaan`
+                      : `Jatuh tempo ${formatDate(loan.due_date)} · ${humanDays(loan.days_left)}${loan.loan_days ? ` (${loan.loan_days} hari)` : ''}`}
                   </div>
                   <div className="user-loan-actions">
                     {loan.status === 'Menunggu Pengambilan' ? (
@@ -713,7 +723,10 @@ function UserCirculation() {
                   <span className="queue-position">#{entry.position}</span>
                   <div className="row-main">
                     <strong>{entry.title}</strong>
-                    <span>{entry.book_code} · sejak {formatDate(entry.created_at)}</span>
+                    <span>
+                      {entry.book_code} · sejak {formatDate(entry.created_at)}
+                      {entry.loan_days ? ` · ${entry.loan_days} hari` : ''}
+                    </span>
                   </div>
                   <Btn
                     variant="ghost"

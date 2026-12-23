@@ -174,3 +174,15 @@ export function fineRate() {
 export function loanPeriodDays() {
   return toPositiveInt(getSetting('loan_days', 7), 7);
 }
+
+export function parseRequestedLoanDays(value) {
+  const defaultDays = loanPeriodDays();
+  if (value === undefined || value === null || value === '') {
+    return { days: defaultDays };
+  }
+  const num = Number(value);
+  if (!Number.isInteger(num) || num < 1 || num > 90) {
+    return { error: 'Lama peminjaman harus antara 1 dan 90 hari.' };
+  }
+  return { days: num };
+}

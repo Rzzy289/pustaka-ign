@@ -101,7 +101,7 @@ export default function SettingsPage() {
         <div className="settings-main">
           <SectionCard title="Kebijakan Sirkulasi" subtitle="Berlaku untuk seluruh transaksi peminjaman">
             <div className="form-grid">
-              <Field label="Lama Peminjaman (hari)" htmlFor="loan-days" hint="Jatuh tempo dihitung otomatis dari tanggal pinjam.">
+              <Field label="Durasi Pinjam Bawaan (hari)" htmlFor="loan-days" hint="Nilai awal yang disarankan; peminjam bebas memilih 1–90 hari saat meminjam.">
                 <input
                   id="loan-days"
                   className="input"

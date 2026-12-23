@@ -14,6 +14,8 @@ import {
   fineRate,
   getEligibility,
   loanPeriodDays,
+  parseRequestedLoanDays,
+  toPositiveInt,
   todayStr,
 } from '../utils.js';
 
@@ -153,6 +155,7 @@ router.get('/export', adminOnly, (req, res) => {
       'Kode Buku',
       'Judul Buku',
       'Tanggal Pengajuan',
+      'Lama Pinjam (Hari)',
       'Tanggal Pinjam',
       'Jatuh Tempo',
       'Tanggal Kembali',
@@ -168,6 +171,7 @@ router.get('/export', adminOnly, (req, res) => {
       row.book_code,
       row.title,
       row.requested_at || '',
+      row.loan_days || '',
       row.borrow_date || '',
       row.due_date || '',
       row.return_date || '',
@@ -271,6 +275,11 @@ router.post('/booking', (req, res) => {
     return res.status(400).json({ message: 'Admin tidak dapat mengajukan booking pribadi.' });
   }
   const bookId = Number(req.body.book_id);
+  const duration = parseRequestedLoanDays(req.body.loan_days);
+  if (duration.error) {
+    return res.status(400).json({ message: duration.error });
+  }
+
   const check = validateBorrowTarget(req.user.id, bookId);
   if (check.error) return res.status(check.status).json({ message: check.error });
 
@@ -284,18 +293,20 @@ router.post('/booking', (req, res) => {
 
   const timestamp = `${todayStr()} ${new Date().toTimeString().slice(0, 8)}`;
   const result = run(
-    `INSERT INTO borrowings (user_id, book_id, requested_at, status, fine_paid, created_by)
-     VALUES (?, ?, ?, 'Menunggu Pengambilan', 1, ?)`,
+    `INSERT INTO borrowings (user_id, book_id, requested_at, loan_days, status, fine_paid, created_by)
+     VALUES (?, ?, ?, ?, 'Menunggu Pengambilan', 1, ?)`,
     req.user.id,
     bookId,
     timestamp,
+    duration.days,
     req.user.id,
   );
 
   return res.status(201).json({
     message:
-      'Booking berhasil. Silakan ambil buku di meja perpustakaan maksimal 2 hari kerja.',
+      `Booking berhasil untuk ${duration.days} hari. Silakan ambil buku di meja perpustakaan maksimal 2 hari kerja.`,
     id: Number(result.lastInsertRowid),
+    loan_days: duration.days,
   });
 });
 
@@ -306,10 +317,15 @@ router.post('/', adminOnly, (req, res) => {
     return res.status(400).json({ message: 'Anggota dan buku wajib dipilih.' });
   }
 
+  const duration = parseRequestedLoanDays(req.body.loan_days);
+  if (duration.error) {
+    return res.status(400).json({ message: duration.error });
+  }
+
   const check = validateBorrowTarget(userId, bookId);
   if (check.error) return res.status(check.status).json({ message: check.error });
 
-  const loanDays = loanPeriodDays();
+  const loanDays = duration.days;
   const borrowDate = todayStr();
   const dueDate = addDays(borrowDate, loanDays);
 
@@ -324,19 +340,21 @@ router.post('/', adminOnly, (req, res) => {
   const timestamp = `${borrowDate} ${new Date().toTimeString().slice(0, 8)}`;
   const result = run(
     `INSERT INTO borrowings
-      (user_id, book_id, requested_at, borrow_date, due_date, status, fine_paid, created_by)
-     VALUES (?, ?, ?, ?, ?, 'Dipinjam', 1, ?)`,
+      (user_id, book_id, requested_at, borrow_date, due_date, loan_days, status, fine_paid, created_by)
+     VALUES (?, ?, ?, ?, ?, ?, 'Dipinjam', 1, ?)`,
     userId,
     bookId,
     timestamp,
     borrowDate,
     dueDate,
+    loanDays,
     req.user.id,
   );
 
   return res.status(201).json({
-    message: `Peminjaman dicatat. Jatuh tempo ${dueDate}.`,
+    message: `Peminjaman ${loanDays} hari dicatat. Jatuh tempo ${dueDate}.`,
     id: Number(result.lastInsertRowid),
+    loan_days: loanDays,
   });
 });
 
@@ -349,19 +367,22 @@ router.post('/:id/pickup', adminOnly, (req, res) => {
   }
 
   const borrowDate = todayStr();
-  const dueDate = addDays(borrowDate, loanPeriodDays());
+  const loanDays = toPositiveInt(borrowing.loan_days, loanPeriodDays());
+  const dueDate = addDays(borrowDate, loanDays);
   run(
     `UPDATE borrowings
-        SET status = 'Dipinjam', borrow_date = ?, due_date = ?
+        SET status = 'Dipinjam', borrow_date = ?, due_date = ?, loan_days = ?
       WHERE id = ?`,
     borrowDate,
     dueDate,
+    loanDays,
     id,
   );
 
   return res.json({
-    message: `Buku diserahkan. Jatuh tempo ${dueDate}.`,
+    message: `Buku diserahkan untuk ${loanDays} hari. Jatuh tempo ${dueDate}.`,
     due_date: dueDate,
+    loan_days: loanDays,
   });
 });
 

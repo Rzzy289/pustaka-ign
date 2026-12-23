@@ -20,7 +20,7 @@ export function promoteNextInQueue(bookId) {
   }
 
   const waiting = all(
-    `SELECT q.id, q.user_id, q.created_at, u.is_active, u.full_name
+    `SELECT q.id, q.user_id, q.loan_days, q.created_at, u.is_active, u.full_name
        FROM queues q
        JOIN users u ON u.id = q.user_id
       WHERE q.book_id = ? AND q.status = 'Menunggu'
@@ -48,12 +48,14 @@ export function promoteNextInQueue(bookId) {
       return { promoted: false, reason: 'Stok habis.' };
     }
 
+    const loanDays = entry.loan_days ? Number(entry.loan_days) : null;
     run(
-      `INSERT INTO borrowings (user_id, book_id, requested_at, status, fine_paid)
-       VALUES (?, ?, ?, 'Menunggu Pengambilan', 1)`,
+      `INSERT INTO borrowings (user_id, book_id, requested_at, loan_days, status, fine_paid)
+       VALUES (?, ?, ?, ?, 'Menunggu Pengambilan', 1)`,
       entry.user_id,
       bookId,
       `${todayStr()} ${new Date().toTimeString().slice(0, 8)}`,
+      loanDays,
     );
     run('DELETE FROM queues WHERE id = ?', entry.id);
 

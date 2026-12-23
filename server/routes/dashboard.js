@@ -173,7 +173,7 @@ function userDashboard(user) {
   const major = majorFromClass(user.class_major);
 
   const activeLoans = all(
-    `SELECT br.id, br.status, br.requested_at, br.borrow_date, br.due_date, br.fine_amount,
+    `SELECT br.id, br.status, br.requested_at, br.borrow_date, br.due_date, br.loan_days, br.fine_amount,
             b.id AS book_id, b.title, b.author, b.book_code, b.cover_path
        FROM borrowings br
        JOIN books b ON b.id = br.book_id
@@ -199,7 +199,7 @@ function userDashboard(user) {
   );
 
   const queues = all(
-    `SELECT q.id, q.created_at, b.id AS book_id, b.title, b.author, b.book_code, b.cover_path,
+    `SELECT q.id, q.loan_days, q.created_at, b.id AS book_id, b.title, b.author, b.book_code, b.cover_path,
             b.available_stock
        FROM queues q
        JOIN books b ON b.id = q.book_id
