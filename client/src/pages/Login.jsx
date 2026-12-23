@@ -156,26 +156,41 @@ export default function Login() {
           </p>
 
           <form onSubmit={handleSubmit} className="login-form">
-            <Field label="NIS / NIP" htmlFor="identity">
-              <div className="input-icon">
-                <UserRound size={17} />
-                <input
-                  id="identity"
-                  type="text"
-                  inputMode="numeric"
-                  autoComplete="username"
-                  placeholder="Contoh: 2024001"
-                  value={identity}
-                  onChange={(event) => setIdentity(event.target.value)}
-                />
-              </div>
+            <Field
+              label={
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                  <UserRound size={15} />
+                  <span>NIS / NIP</span>
+                </span>
+              }
+              htmlFor="identity"
+            >
+              <input
+                id="identity"
+                className="input"
+                type="text"
+                inputMode="numeric"
+                autoComplete="username"
+                placeholder="Contoh: 2024001"
+                value={identity}
+                onChange={(event) => setIdentity(event.target.value)}
+              />
             </Field>
 
-            <Field label="Kata sandi" htmlFor="password">
+            <Field
+              label={
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                  <LockKeyhole size={15} />
+                  <span>Kata sandi</span>
+                </span>
+              }
+              htmlFor="password"
+            >
               <div className="input-icon">
-                <LockKeyhole size={17} />
                 <input
                   id="password"
+                  className="input"
+                  style={{ paddingLeft: 13, paddingRight: 42 }}
                   type={showPassword ? 'text' : 'password'}
                   autoComplete="current-password"
                   placeholder="Masukkan kata sandi"
